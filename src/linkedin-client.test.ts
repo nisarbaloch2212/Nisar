@@ -273,6 +273,172 @@ describe('LinkedInClient', () => {
     });
   });
 
+  describe('deletePost', () => {
+    it('should delete a LinkedIn post', async () => {
+      const mockClient = createMockAxiosClient();
+      mockClient.delete.mockResolvedValue({ data: {} });
+      vi.mocked(axios.create).mockReturnValue(mockClient as any);
+      client = new LinkedInClient('test-token', mockLogger);
+
+      await client.deletePost('urn:li:share:123');
+
+      expect(mockClient.delete).toHaveBeenCalledWith(`/ugcPosts/${encodeURIComponent('urn:li:share:123')}`);
+    });
+
+    it('should handle errors when deleting post', async () => {
+      const mockClient = createMockAxiosClient();
+      mockClient.delete.mockRejectedValue(new Error('API Error'));
+      vi.mocked(axios.create).mockReturnValue(mockClient as any);
+      client = new LinkedInClient('test-token', mockLogger);
+
+      await expect(client.deletePost('urn:li:share:123')).rejects.toThrow('Failed to delete LinkedIn post');
+    });
+  });
+
+  describe('commentOnPost', () => {
+    it('should comment on a LinkedIn post', async () => {
+      const mockProfileResponse = {
+        data: {
+          id: 'user-123',
+          localizedFirstName: 'John',
+          localizedLastName: 'Doe',
+        },
+      };
+
+      const mockClient = createMockAxiosClient();
+      mockClient.get.mockResolvedValue(mockProfileResponse);
+      mockClient.post.mockResolvedValue({ headers: { 'x-restli-id': 'comment-1' }, data: {} });
+      vi.mocked(axios.create).mockReturnValue(mockClient as any);
+      client = new LinkedInClient('test-token', mockLogger);
+
+      const result = await client.commentOnPost('urn:li:share:123', 'Great post!');
+
+      expect(mockClient.post).toHaveBeenCalledWith(
+        `/socialActions/${encodeURIComponent('urn:li:share:123')}/comments`,
+        {
+          actor: 'urn:li:person:user-123',
+          message: { text: 'Great post!' },
+        }
+      );
+      expect(result.id).toBe('comment-1');
+    });
+
+    it('should handle errors when commenting on post', async () => {
+      const mockClient = createMockAxiosClient();
+      mockClient.get.mockRejectedValue(new Error('API Error'));
+      vi.mocked(axios.create).mockReturnValue(mockClient as any);
+      client = new LinkedInClient('test-token', mockLogger);
+
+      await expect(client.commentOnPost('urn:li:share:123', 'Hi')).rejects.toThrow('Failed to comment on LinkedIn post');
+    });
+  });
+
+  describe('reactToPost', () => {
+    it('should react to a LinkedIn post with default LIKE', async () => {
+      const mockProfileResponse = {
+        data: {
+          id: 'user-123',
+          localizedFirstName: 'John',
+          localizedLastName: 'Doe',
+        },
+      };
+
+      const mockClient = createMockAxiosClient();
+      mockClient.get.mockResolvedValue(mockProfileResponse);
+      mockClient.post.mockResolvedValue({ data: {} });
+      vi.mocked(axios.create).mockReturnValue(mockClient as any);
+      client = new LinkedInClient('test-token', mockLogger);
+
+      await client.reactToPost('urn:li:share:123');
+
+      expect(mockClient.post).toHaveBeenCalledWith(
+        `/reactions?actor=${encodeURIComponent('urn:li:person:user-123')}`,
+        {
+          root: 'urn:li:share:123',
+          reactionType: 'LIKE',
+        }
+      );
+    });
+
+    it('should react to a LinkedIn post with a specific reaction type', async () => {
+      const mockProfileResponse = {
+        data: {
+          id: 'user-123',
+          localizedFirstName: 'John',
+          localizedLastName: 'Doe',
+        },
+      };
+
+      const mockClient = createMockAxiosClient();
+      mockClient.get.mockResolvedValue(mockProfileResponse);
+      mockClient.post.mockResolvedValue({ data: {} });
+      vi.mocked(axios.create).mockReturnValue(mockClient as any);
+      client = new LinkedInClient('test-token', mockLogger);
+
+      await client.reactToPost('urn:li:share:123', 'PRAISE');
+
+      expect(mockClient.post).toHaveBeenCalledWith(
+        `/reactions?actor=${encodeURIComponent('urn:li:person:user-123')}`,
+        {
+          root: 'urn:li:share:123',
+          reactionType: 'PRAISE',
+        }
+      );
+    });
+
+    it('should handle errors when reacting to post', async () => {
+      const mockClient = createMockAxiosClient();
+      mockClient.get.mockRejectedValue(new Error('API Error'));
+      vi.mocked(axios.create).mockReturnValue(mockClient as any);
+      client = new LinkedInClient('test-token', mockLogger);
+
+      await expect(client.reactToPost('urn:li:share:123')).rejects.toThrow('Failed to react to LinkedIn post');
+    });
+  });
+
+  describe('repost', () => {
+    it('should repost a LinkedIn post with commentary', async () => {
+      const mockProfileResponse = {
+        data: {
+          id: 'user-123',
+          localizedFirstName: 'John',
+          localizedLastName: 'Doe',
+        },
+      };
+
+      const mockClient = createMockAxiosClient();
+      mockClient.get.mockResolvedValue(mockProfileResponse);
+      mockClient.post.mockResolvedValue({ headers: { 'x-restli-id': 'repost-1' }, data: {} });
+      vi.mocked(axios.create).mockReturnValue(mockClient as any);
+      client = new LinkedInClient('test-token', mockLogger);
+
+      const result = await client.repost('urn:li:share:123', 'My thoughts');
+
+      expect(mockClient.post).toHaveBeenCalledWith(
+        'https://api.linkedin.com/rest/posts',
+        expect.objectContaining({
+          author: 'urn:li:person:user-123',
+          commentary: 'My thoughts',
+          reshareContext: { parent: 'urn:li:share:123' },
+        }),
+        expect.objectContaining({
+          headers: expect.objectContaining({ 'LinkedIn-Version': expect.any(String) }),
+        })
+      );
+      expect(result.id).toBe('repost-1');
+      expect(result.url).toContain('repost-1');
+    });
+
+    it('should handle errors when reposting', async () => {
+      const mockClient = createMockAxiosClient();
+      mockClient.get.mockRejectedValue(new Error('API Error'));
+      vi.mocked(axios.create).mockReturnValue(mockClient as any);
+      client = new LinkedInClient('test-token', mockLogger);
+
+      await expect(client.repost('urn:li:share:123')).rejects.toThrow('Failed to repost LinkedIn post');
+    });
+  });
+
   describe('searchPeople', () => {
     it('should search for people on LinkedIn', async () => {
       const mockResponse = {

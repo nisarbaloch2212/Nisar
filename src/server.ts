@@ -155,6 +155,103 @@ export class LinkedInMCPServer {
       }
     );
 
+    this.server.tool(
+      'delete_linkedin_post',
+      'Delete one of your LinkedIn posts',
+      {
+        postId: z.string().describe('The URN/ID of the post to delete (e.g. urn:li:share:123)'),
+      },
+      async ({ postId }): Promise<ToolResult> => {
+        this.logger.info('Tool called: delete_linkedin_post');
+        try {
+          if (!postId) {
+            throw new Error('Post ID is required');
+          }
+          await this.linkedInClient.deletePost(postId);
+          return {
+            content: [{ type: 'text', text: `Successfully deleted post: ${postId}` }],
+          };
+        } catch (error) {
+          this.logger.error('Error in delete_linkedin_post:', error);
+          throw error;
+        }
+      }
+    );
+
+    this.server.tool(
+      'comment_on_linkedin_post',
+      'Add a comment to a LinkedIn post',
+      {
+        postId: z.string().describe('The URN/ID of the post to comment on'),
+        text: z.string().describe('The comment text'),
+      },
+      async ({ postId, text }): Promise<ToolResult> => {
+        this.logger.info('Tool called: comment_on_linkedin_post');
+        try {
+          if (!postId || !text) {
+            throw new Error('Post ID and comment text are required');
+          }
+          const result = await this.linkedInClient.commentOnPost(postId, text);
+          return {
+            content: [{ type: 'text', text: `Successfully commented on post: ${postId} (Comment ID: ${result.id})` }],
+          };
+        } catch (error) {
+          this.logger.error('Error in comment_on_linkedin_post:', error);
+          throw error;
+        }
+      }
+    );
+
+    this.server.tool(
+      'react_to_linkedin_post',
+      'React to a LinkedIn post (like, praise, appreciation, empathy, interest, or entertainment)',
+      {
+        postId: z.string().describe('The URN/ID of the post to react to'),
+        reactionType: z.enum(['LIKE', 'PRAISE', 'APPRECIATION', 'EMPATHY', 'INTEREST', 'ENTERTAINMENT'])
+          .optional()
+          .describe('The reaction type (default: LIKE)'),
+      },
+      async ({ postId, reactionType }): Promise<ToolResult> => {
+        this.logger.info('Tool called: react_to_linkedin_post');
+        try {
+          if (!postId) {
+            throw new Error('Post ID is required');
+          }
+          await this.linkedInClient.reactToPost(postId, reactionType || 'LIKE');
+          return {
+            content: [{ type: 'text', text: `Successfully reacted to post: ${postId} (${reactionType || 'LIKE'})` }],
+          };
+        } catch (error) {
+          this.logger.error('Error in react_to_linkedin_post:', error);
+          throw error;
+        }
+      }
+    );
+
+    this.server.tool(
+      'repost_linkedin_post',
+      'Repost (reshare) a LinkedIn post, optionally with your own commentary',
+      {
+        postId: z.string().describe('The URN/ID of the post to repost'),
+        commentary: z.string().optional().describe('Optional commentary to add to the repost'),
+      },
+      async ({ postId, commentary }): Promise<ToolResult> => {
+        this.logger.info('Tool called: repost_linkedin_post');
+        try {
+          if (!postId) {
+            throw new Error('Post ID is required');
+          }
+          const result = await this.linkedInClient.repost(postId, commentary);
+          return {
+            content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
+          };
+        } catch (error) {
+          this.logger.error('Error in repost_linkedin_post:', error);
+          throw error;
+        }
+      }
+    );
+
     // Profile Management Tools - Skills
 
     this.server.tool(

@@ -46,7 +46,7 @@ describe('LinkedInMCPServer', () => {
       expect(LinkedInClient).toHaveBeenCalledWith(expect.anything(), expect.anything());
     });
 
-    it('should register all 18 tools', () => {
+    it('should register all 22 tools', () => {
       const mockServer = {
         tool: vi.fn(),
         connect: vi.fn(),
@@ -58,8 +58,8 @@ describe('LinkedInMCPServer', () => {
 
       new LinkedInMCPServer(validConfig);
 
-      // Should have called tool() 18 times (5 social + 13 profile management)
-      expect(mockServer.tool).toHaveBeenCalledTimes(18);
+      // Should have called tool() 22 times (9 social + 13 profile management)
+      expect(mockServer.tool).toHaveBeenCalledTimes(22);
       
       // Verify key tools are registered
       const toolNames = mockServer.tool.mock.calls.map(call => call[0]);
@@ -68,6 +68,10 @@ describe('LinkedInMCPServer', () => {
       expect(toolNames).toContain('get_linkedin_connections');
       expect(toolNames).toContain('share_linkedin_post');
       expect(toolNames).toContain('search_linkedin_people');
+      expect(toolNames).toContain('delete_linkedin_post');
+      expect(toolNames).toContain('comment_on_linkedin_post');
+      expect(toolNames).toContain('react_to_linkedin_post');
+      expect(toolNames).toContain('repost_linkedin_post');
       expect(toolNames).toContain('add_linkedin_skill');
       expect(toolNames).toContain('delete_linkedin_skill');
       expect(toolNames).toContain('add_linkedin_position');

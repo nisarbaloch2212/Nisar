@@ -18,11 +18,11 @@ A comprehensive Model Context Protocol (MCP) server for LinkedIn API integration
 
 ### 📱 Social Features
 - **Profile Management**: Fetch and view your LinkedIn profile
-- **Posts & Engagement**: Retrieve posts with engagement metrics, share new content
+- **Posts & Engagement**: Retrieve posts with engagement metrics, share new content, delete posts, comment, react, and repost
 - **Connections**: Get and manage your professional network
 - **People Search**: Find professionals by keywords
 
-### 📝 Profile Management (18 Tools Total)
+### 📝 Profile Management (22 Tools Total)
 - **Skills**: Add and remove skills from your profile
 - **Work Experience**: Add, update, and delete positions
 - **Education**: Manage educational background
@@ -253,7 +253,7 @@ Once Claude Desktop restarts, you should see the LinkedIn MCP server connected. 
 "Add TypeScript to my LinkedIn skills"
 ```
 
-Claude will now have access to all 18 LinkedIn tools! 🎉
+Claude will now have access to all 22 LinkedIn tools! 🎉
 
 ---
 
@@ -419,6 +419,33 @@ Search for people on LinkedIn.
 **Arguments:**
 - `keywords` (string, required): Search keywords
 - `limit` (number, optional): Maximum results (default: 10)
+
+#### `delete_linkedin_post`
+Delete one of your LinkedIn posts.
+
+**Arguments:**
+- `postId` (string, required): The URN/ID of the post to delete (e.g. `urn:li:share:123`)
+
+#### `comment_on_linkedin_post`
+Add a comment to a LinkedIn post.
+
+**Arguments:**
+- `postId` (string, required): The URN/ID of the post to comment on
+- `text` (string, required): The comment text
+
+#### `react_to_linkedin_post`
+React to a LinkedIn post.
+
+**Arguments:**
+- `postId` (string, required): The URN/ID of the post to react to
+- `reactionType` (string, optional): LIKE, PRAISE, APPRECIATION, EMPATHY, INTEREST, or ENTERTAINMENT (default: LIKE)
+
+#### `repost_linkedin_post`
+Repost (reshare) a LinkedIn post, optionally with your own commentary.
+
+**Arguments:**
+- `postId` (string, required): The URN/ID of the post to repost
+- `commentary` (string, optional): Commentary to add to the repost
 
 ### Profile Management Tools
 

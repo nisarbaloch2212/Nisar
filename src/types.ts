@@ -120,6 +120,10 @@ export const LinkedInLanguageSchema = z.object({
 
 export type LinkedInLanguage = z.infer<typeof LinkedInLanguageSchema>;
 
+export const LinkedInReactionTypeSchema = z.enum(['LIKE', 'PRAISE', 'APPRECIATION', 'EMPATHY', 'INTEREST', 'ENTERTAINMENT']);
+
+export type LinkedInReactionType = z.infer<typeof LinkedInReactionTypeSchema>;
+
 // Configuration types
 export interface ServerConfig {
   linkedInAccessToken?: string;

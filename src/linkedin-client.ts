@@ -12,6 +12,7 @@ import {
   LinkedInCertification,
   LinkedInPublication,
   LinkedInLanguage,
+  LinkedInReactionType,
 } from './types.js';
 import { Logger } from './logger.js';
 
@@ -220,6 +221,91 @@ export class LinkedInClient {
     } catch (error) {
       this.logger.error('Error searching LinkedIn people', error);
       throw new Error(`Failed to search LinkedIn people: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  async deletePost(postId: string): Promise<void> {
+    try {
+      this.logger.debug(`Deleting post: ${postId}`);
+      await this.client.delete(`/ugcPosts/${encodeURIComponent(postId)}`);
+      this.logger.info(`Successfully deleted post: ${postId}`);
+    } catch (error) {
+      this.logger.error('Error deleting LinkedIn post', error);
+      throw new Error(`Failed to delete LinkedIn post: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  async commentOnPost(postId: string, text: string): Promise<{ id: string }> {
+    try {
+      this.logger.debug(`Commenting on post: ${postId}`);
+      const profile = await this.getProfile();
+      const response = await this.client.post(`/socialActions/${encodeURIComponent(postId)}/comments`, {
+        actor: `urn:li:person:${profile.id}`,
+        message: {
+          text,
+        },
+      });
+
+      const commentId = response.headers['x-restli-id'] || response.data.id;
+      this.logger.info(`Successfully commented on post: ${postId} (${commentId})`);
+      return { id: commentId };
+    } catch (error) {
+      this.logger.error('Error commenting on LinkedIn post', error);
+      throw new Error(`Failed to comment on LinkedIn post: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  async reactToPost(postId: string, reactionType: LinkedInReactionType = 'LIKE'): Promise<void> {
+    try {
+      this.logger.debug(`Reacting to post: ${postId} with ${reactionType}`);
+      const profile = await this.getProfile();
+      const actor = `urn:li:person:${profile.id}`;
+      await this.client.post(`/reactions?actor=${encodeURIComponent(actor)}`, {
+        root: postId,
+        reactionType,
+      });
+      this.logger.info(`Successfully reacted to post: ${postId} (${reactionType})`);
+    } catch (error) {
+      this.logger.error('Error reacting to LinkedIn post', error);
+      throw new Error(`Failed to react to LinkedIn post: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  async repost(postId: string, commentary?: string): Promise<{ id: string; url: string }> {
+    try {
+      this.logger.debug(`Reposting post: ${postId}`);
+      const profile = await this.getProfile();
+      const response = await this.client.post(
+        'https://api.linkedin.com/rest/posts',
+        {
+          author: `urn:li:person:${profile.id}`,
+          commentary: commentary || '',
+          visibility: 'PUBLIC',
+          distribution: {
+            feedDistribution: 'MAIN_FEED',
+            targetEntities: [],
+            thirdPartyDistributionChannels: [],
+          },
+          lifecycleState: 'PUBLISHED',
+          isReshareDisabledByAuthor: false,
+          reshareContext: {
+            parent: postId,
+          },
+        },
+        {
+          headers: {
+            'LinkedIn-Version': '202506',
+          },
+        }
+      );
+
+      const repostId = response.headers['x-restli-id'] || response.data.id;
+      const repostUrl = `https://www.linkedin.com/feed/update/${repostId}`;
+      this.logger.info(`Successfully reposted: ${postId} as ${repostId}`);
+      return { id: repostId, url: repostUrl };
+    } catch (error) {
+      this.logger.error('Error reposting LinkedIn post', error);
+      throw new Error(`Failed to repost LinkedIn post: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
 
